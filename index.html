@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Moje Proč – Mise ostrov</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🏝️</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -255,6 +256,7 @@ tr.row-done td{background:rgba(184,242,106,.06)}
 <div class="toast" id="toast"><span id="toastMsg"></span><button id="toastUndo">Zpět</button></div>
 
 <script src="config.js"></script>
+<script src="fx.js" defer></script>
 <script>
 /* ---------------- storage: shared db when available, otherwise local ---------------- */
 const COLS=["metrics","people","entries"];
@@ -339,6 +341,11 @@ function applyGrid(head,data){
     people.push({id,name,order:people.length+1,targets,row:ri+FIRST_DATA_ROW});
   });
   if(!cols.length)throw new Error("format");
+  if(state.loadedAt&&state.counts){ // what went up since the previous load (for the celebration effects)
+    const ch=[];
+    people.forEach(p=>Object.values(mm).forEach(m=>{const k=p.id+"|"+m.id,d=(counts[k]||0)-(state.counts[k]||0);if(d>0)ch.push({pid:p.id,name:p.name,tid:m.id,task:m.name,delta:d})}));
+    if(ch.length)state.changes=(state.changes||[]).concat(ch);
+  }
   state.pool=null;
   if(POOL&&mm[POOL]){ // shared goal (e.g. BJ): everyone's "Stav" adds up into one pot; it also stays a personal task
     const by={};let sum=0;
@@ -440,6 +447,9 @@ function render(){
   if(trs.length)ui.flown=true;
   if(keepFocus==="q"){const q=document.getElementById("q");if(q){q.focus();try{q.setSelectionRange(caret,caret)}catch(e){}}}
   document.querySelectorAll("[data-lbl-for]").forEach(i=>{const v=drafts[i.dataset.lblFor];if(v)i.value=v;if(i.dataset.lblFor===lblFocus){i.focus();try{i.setSelectionRange(caret,caret)}catch(e){}}});
+  const detail={view:ui.view,changes:state.changes||[],teamPct:ui.teamPct,pool:state.pool,loadedAt:state.loadedAt};
+  state.changes=null;window.__ttLast=detail;
+  document.dispatchEvent(new CustomEvent("tt:render",{detail}));
 }
 
 function header(title,extra){
@@ -455,7 +465,7 @@ function viewDashboard(){
   let tD=0,tT=0;const total=state.counts?Object.values(state.counts).reduce((a,b)=>a+b,0):state.entries.length;
   let fr=0,finished=0;
   ps.forEach(p=>{const s=personStats(p,ms,cm);tD+=s.done;tT+=s.target;fr+=s.frac;if(isDone(s))finished++});
-  const teamPct=tT?Math.floor(fr/tT*100):0;
+  const teamPct=tT?Math.floor(fr/tT*100):0;ui.teamPct=teamPct;
   const week=state.entries.filter(e=>Date.now()-(e.at||0)<7*864e5).length;
   const visMs=ms,rows=ps;
 
