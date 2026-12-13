@@ -36,5 +36,6 @@ Na webu v záložce **Zapisování** si člověk vybere sebe a klikne na **✏�
 
 ## Rozpočet výpravy (BJ)
 - Bankovní jednotky jsou **osobní úkol** (kdo má u BJ cíl, má ho dál) **a zároveň** se sloupec „Stav“ u BJ sčítá za všechny dohromady do rozpočtu výpravy. Je jedno, kdo je zapíše.
-- Na webu je to **měšec zlata 💰** pod letadlem, který se posouvá k ostrovu. Při **5 500 BJ** je rozpočet naplněný a výprava platí.
-- Cíl a název se dají změnit v `config.js` (`pool`).
+- Cíl je **7 000 BJ za celý kvartál** (do 31. 12.). K součtu z tabulky se přičítá **2 291 BJ z dřívějška**: BJ z tohoto kvartálu, které v tabulce nejsou, protože vznikly dřív, než se začalo zapisovat. Do tabulky se dál zapisuje stejně jako doteď; starší BJ z kvartálu už nikdo nepřipisuje, ty jsou v základu.
+- Na webu je to **měšec zlata 💰** pod letadlem, který se posouvá k ostrovu. Pod ním je vidět, kolik dní kvartálu zbývá, kolik BJ chybí a jaké tempo je potřeba. Při 7 000 BJ je rozpočet naplněný a výprava platí.
+- Cíl, BJ z dřívějška, konec kvartálu a název se dají změnit v `config.js` (`pool`: `goal`, `base`, `until`, `title`). Nový kvartál = nový `goal`, `until` a `base` (obvykle 0).
