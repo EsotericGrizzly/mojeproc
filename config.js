@@ -13,5 +13,9 @@ window.TRACKER_CONFIG = {
   rename: { "Info 1": "Lidé na Info 1", "FA": "Analýzy" },
   // Rozpočet výpravy: sloupce „Stav“ tohoto úkolu se sčítají za všechny dohromady.
   // Zobrazí se jako měšec zlata pod letadlem; až se naplní, výprava platí.
-  pool: { task: "BJ", title: "Rozpočet výpravy", label: "Bankovní jednotky", unit: "BJ", goal: 5500 }
+  //  goal  – kolik BJ potřebujeme za celý kvartál
+  //  base  – BJ z tohoto kvartálu, které v tabulce nejsou (vznikly dřív, než se začalo zapisovat);
+  //          přičítají se k součtu z tabulky. 13. 12. 2026: celkem 4 015 BJ, v tabulce 1 724 → 2 291
+  //  until – poslední den kvartálu; na webu je vidět, kolik dní zbývá a jaké tempo je potřeba
+  pool: { task: "BJ", title: "Rozpočet výpravy", label: "Bankovní jednotky", unit: "BJ", goal: 7000, base: 2291, until: "2026-12-31" }
 };

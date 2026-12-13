@@ -1026,12 +1026,14 @@ body.vacation,body.vacation *{cursor:${drinkCursor} 6 4,auto!important}
       if (isPool && !RM) coinsFromSack(10);
     }, 500 + i * 400));
   }
+  // BJ written into the sheet; the fixed amount "from earlier" in config.js is not news
+  function poolEntered(d) { return d.pool ? (d.pool.sheet ?? d.pool.sum) : 0; }
   function sinceLastVisit(d) {
     const seen = LS.get("seen", null);
     if (!seen || Date.now() - seen.t < 20 * 60e3) return;
-    const bits = [];
+    const bits = [], pool = poolEntered(d);
     if ((d.teamPct || 0) > seen.team) bits.push(`cesta +${d.teamPct - seen.team} %`);
-    if (d.pool && d.pool.sum > (seen.pool || 0)) bits.push(`rozpočet +${fmt(d.pool.sum - (seen.pool || 0))} ${d.pool.unit}`);
+    if (d.pool && pool > (seen.pool || 0)) bits.push(`rozpočet +${fmt(pool - (seen.pool || 0))} ${d.pool.unit}`);
     if (bits.length) later(() => say("📈 Od tvé minulé návštěvy: " + bits.join(", "), 1), 2800);
   }
 
@@ -1059,7 +1061,7 @@ body.vacation,body.vacation *{cursor:${drinkCursor} 6 4,auto!important}
     }
     if (owlHour() && !document.hidden && !eggsFound().includes("owl")) later(() => egg("owl"), 2500);
     nameDayCheck();
-    LS.set("seen", { t: Date.now(), team: d.teamPct || 0, pool: d.pool ? d.pool.sum : 0 });
+    LS.set("seen", { t: Date.now(), team: d.teamPct || 0, pool: poolEntered(d) });
     milestones(d);
     live(d.changes, d);
     won = (d.teamPct || 0) >= 100;
