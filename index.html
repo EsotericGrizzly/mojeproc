@@ -329,7 +329,8 @@ function applyGrid(head,data){
   const names=head[0]||[],kinds=head[1]||[],mm={},cols=[];
   let task="";
   for(let j=1;j<Math.max(names.length,kinds.length);j++){
-    if(String(names[j]||"").trim())task=String(names[j]).trim();
+    const nm=String(names[j]||"").split(/\r?\n/).map(x=>x.trim()).find(Boolean); // a 2nd line in the header is a hint for the sheet only
+    if(nm)task=nm;
     const k=normName(kinds[j]);if(!task||!k)continue;
     const kind=k.startsWith("cil")?"t":(k.startsWith("stav")||k.startsWith("hotovo")||k.startsWith("splneno")?"d":null);if(!kind)continue;
     const id=slug(task);mm[id]=mm[id]||{id,name:displayName(task),order:Object.keys(mm).length+1};cols.push({j,id,kind});
@@ -356,7 +357,7 @@ function applyGrid(head,data){
     // the whole-quarter column, or (while that is not filled in yet) the total at the meeting + BJ since then; the higher one counts
     const A=base+own.s,B=SINCE?sBase+since.s:0;
     state.pool={id:POOL,sinceId:SINCE,title:CFG.pool.title||"Rozpočet výpravy",name:CFG.pool.label||(mm[POOL]||{}).name||CFG.pool.task,unit:CFG.pool.unit||CFG.pool.task,
-      goal:Number(CFG.pool.goal)||0,until:CFG.pool.until||"",base,own:own.s,by:own.by,sinceBase:sBase,since:since.s,sinceDate:SC.date||"",
+      goal:Number(CFG.pool.goal)||0,until:CFG.pool.until||"",base,own:own.s,by:own.by,sinceBase:sBase,since:since.s,sinceName:(mm[SINCE]||{}).name||SC.task||"",
       via:B>A?"since":"own",sum:Math.max(A,B),key:[POOL,base,SINCE,sBase].join("|")};
   }
   state.metrics=Object.values(mm);state.people=people;state.counts=counts;state.entries=[];
@@ -517,8 +518,8 @@ function viewDashboard(){
 }
 function poolSource(P){ // where the pot's number comes from: a short note for the card and the full story for the tooltip
   const fmt=n=>Number(n).toLocaleString("cs-CZ"),u=esc(P.unit),col=esc(CFG.pool.task),extra=P.base?` + ${fmt(P.base)} ${u} z dřívějška`:"";
-  if(P.via==="since")return{note:`od porady +${fmt(P.since)} ${u}`,
-    title:`${fmt(P.sinceBase)} ${u} k poradě${P.sinceDate?" "+esc(P.sinceDate):""} + ${fmt(P.since)} ${u} od porady. Jakmile bude součet sloupce „${col}“ vyšší (teď ${fmt(P.own+P.base)} ${u}), počítá se rozpočet z něj.`};
+  if(P.via==="since")return{note:`${fmt(P.sinceBase)} + ${fmt(P.since)} ${esc(P.sinceName)}`,
+    title:`${fmt(P.sinceBase)} ${u} (stav na poradě) + ${fmt(P.since)} ${u} ze sloupce „${esc(P.sinceName)}“. Jakmile bude součet sloupce „${col}“ vyšší (teď ${fmt(P.own+P.base)} ${u}), počítá se rozpočet z něj.`};
   return{note:P.base?`vč. ${fmt(P.base)} ${u} z dřívějška`:"součet výkonů za kvartál",title:`Součet sloupce „${col}“ za celý tým${extra}`};
 }
 function poolMeta(P){ // the quarter's last day, what is still missing and the pace it takes
