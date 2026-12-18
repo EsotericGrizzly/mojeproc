@@ -159,7 +159,8 @@ pre.tpl{background:var(--panel2);border:1px solid var(--line2);border-radius:8px
 .poolmeta{font-size:12.5px;line-height:1.5;color:var(--muted);margin:-12px 0 20px}
 .poolmeta b{color:#ffd23f;font-weight:600}
 .plane.sack b{transform:none}
-.coin{display:block;font-size:12px;color:#ffd23f;margin-top:2px}
+.who .coin{display:block;font-size:12px;color:#ffd23f;margin-top:3px;font-weight:500;transform-origin:0 50%}
+.bar.free{background:none;border:1px dashed #3a433f;height:8px}
 .card.gold{border-color:rgba(255,210,63,.35)}
 .card.gold .bar>i{background:linear-gradient(90deg,#b8860b,#ffd23f)}
 .card.gold .pct{color:#ffd23f}
@@ -333,7 +334,7 @@ function applyGrid(head,data){
     const kind=k.startsWith("cil")?"t":(k.startsWith("stav")||k.startsWith("hotovo")||k.startsWith("splneno")?"d":null);if(!kind)continue;
     const id=slug(task);mm[id]=mm[id]||{id,name:displayName(task),order:Object.keys(mm).length+1};cols.push({j,id,kind});
   }
-  const POOL=CFG.pool&&CFG.pool.task?slug(CFG.pool.task):null;
+  const POOL=CFG.pool&&CFG.pool.task?slug(CFG.pool.task):null,SC=(CFG.pool&&CFG.pool.since)||{},SINCE=SC.task?slug(SC.task):null;
   const people=[],counts={},used={};
   data.forEach((r,ri)=>{
     const name=String(r[0]||"").trim();if(!name)return;
@@ -344,16 +345,19 @@ function applyGrid(head,data){
   });
   if(!cols.length)throw new Error("format");
   if(state.loadedAt&&state.counts){ // what went up since the previous load (for the celebration effects)
-    const ch=[];
-    people.forEach(p=>Object.values(mm).forEach(m=>{const k=p.id+"|"+m.id,d=(counts[k]||0)-(state.counts[k]||0);if(d>0)ch.push({pid:p.id,name:p.name,tid:m.id,task:m.name,delta:d})}));
+    const kM=new Set(state.metrics.map(m=>m.id)),kP=new Set(state.people.map(p=>p.id)),ch=[]; // a task or person new to the sheet is not news
+    people.forEach(p=>kP.has(p.id)&&Object.values(mm).forEach(m=>{if(!kM.has(m.id))return;const k=p.id+"|"+m.id,d=(counts[k]||0)-(state.counts[k]||0);if(d>0)ch.push({pid:p.id,name:p.name,tid:m.id,task:m.name,delta:d})}));
     if(ch.length)state.changes=(state.changes||[]).concat(ch);
   }
   state.pool=null;
-  if(POOL&&mm[POOL]){ // shared goal (e.g. BJ): everyone's "Stav" adds up into one pot; it also stays a personal task
-    const by={};let sheet=0;
-    people.forEach(p=>{const v=counts[p.id+"|"+POOL]||0;if(v)by[p.id]=v;sheet+=v});
-    const base=Number(CFG.pool.base)||0; // earned in this period before anyone wrote it into the sheet
-    state.pool={id:POOL,title:CFG.pool.title||"Rozpočet výpravy",name:CFG.pool.label||mm[POOL].name,unit:CFG.pool.unit||CFG.pool.task,goal:Number(CFG.pool.goal)||0,base,sheet,sum:base+sheet,until:CFG.pool.until||"",by};
+  if(POOL&&(mm[POOL]||(SINCE&&mm[SINCE]))){ // shared goal: everyone's BJ add up into one pot
+    const add=id=>{const by={};let s=0;if(id&&mm[id])people.forEach(p=>{const v=counts[p.id+"|"+id]||0;if(v)by[p.id]=v;s+=v});return{s,by}};
+    const own=add(POOL),since=add(SINCE),base=Number(CFG.pool.base)||0,sBase=Number(SC.base)||0;
+    // the whole-quarter column, or (while that is not filled in yet) the total at the meeting + BJ since then; the higher one counts
+    const A=base+own.s,B=SINCE?sBase+since.s:0;
+    state.pool={id:POOL,sinceId:SINCE,title:CFG.pool.title||"Rozpočet výpravy",name:CFG.pool.label||(mm[POOL]||{}).name||CFG.pool.task,unit:CFG.pool.unit||CFG.pool.task,
+      goal:Number(CFG.pool.goal)||0,until:CFG.pool.until||"",base,own:own.s,by:own.by,sinceBase:sBase,since:since.s,sinceDate:SC.date||"",
+      via:B>A?"since":"own",sum:Math.max(A,B),key:[POOL,base,SINCE,sBase].join("|")};
   }
   state.metrics=Object.values(mm);state.people=people;state.counts=counts;state.entries=[];
   COLS.forEach(c=>state.ready[c]=true);state.loadedAt=Date.now();state.sheetError=null;
@@ -471,26 +475,27 @@ function viewDashboard(){
   const teamPct=tT?Math.floor(fr/tT*100):0;ui.teamPct=teamPct;
   const week=state.entries.filter(e=>Date.now()-(e.at||0)<7*864e5).length;
   const visMs=ms,rows=ps;
+  const P=state.pool,fmt=n=>Number(n).toLocaleString("cs-CZ");
 
-  const cards=ms.filter(m=>!(state.pool&&state.pool.id===m.id)).map((m,i)=>{
+  const cards=ms.filter(m=>!(P&&P.id===m.id)).map((m,i)=>{
     let d=0,t=0;ps.forEach(p=>{const tt=tgt(p,m);d+=cm[p.id+"|"+m.id]||0;t+=tt});
     const p=pct(d,t);
     return`<div class="card"><div class="ic" style="background:${PALETTE[i%PALETTE.length]}">${esc(((String(m.name).trim().split(/\s+/).pop())||"?")[0].toUpperCase())}</div>
-      <div class="lbl">${esc(m.name)}</div><div class="val">${d} <small>/ ${t}</small></div>${bar(p)}<div class="pct">${p} % týmového cíle</div></div>`}).join("");
+      <div class="lbl">${esc(m.name)}</div><div class="val">${fmt(d)} <small>/ ${fmt(t)}</small></div>${bar(p)}<div class="pct">${p} % týmového cíle</div></div>`}).join("");
 
   const body=rows.map(p=>{
-    const s=personStats(p,ms,cm),col=colorFor(p.id,ps);
-    const goals=`<td><div class="minis">${visMs.filter(m=>tgt(p,m)||cm[p.id+"|"+m.id]).map(m=>{
+    const s=personStats(p,ms,cm),col=colorFor(p.id,ps),q=P&&P.by[p.id];
+    // the whole-quarter BJ have no goal of their own: they show as a gold line under the name, not as a task
+    const goals=`<td><div class="minis">${visMs.filter(m=>tgt(p,m)||(cm[p.id+"|"+m.id]&&!(P&&P.id===m.id))).map(m=>{
       const t=tgt(p,m),d=cm[p.id+"|"+m.id]||0;
-      return`<div class="mini"><div class="gt"><b>${esc(m.name)}</b><span><b>${d}</b>${t?" / "+t:""}</span></div>${bar(t?pct(d,t):100)}</div>`}).join("")||`<span class="na">Bez cílů</span>`}</div></td>`;
+      return`<div class="mini"><div class="gt"><b>${esc(m.name)}</b><span><b>${d}</b>${t?" / "+t:""}</span></div>${t?bar(pct(d,t)):`<div class="bar free" title="Bez cíle"></div>`}</div>`}).join("")||`<span class="na">Bez cílů</span>`}</div></td>`;
     const fin=isDone(s);
-    return`<tr class="ov-row ${fin?"row-done":""}" data-act="goPerson" data-p="${esc(p.id)}" title="${sheetMode()?"Otevřít řádek v tabulce":"Otevřít v Zapisování"}"><td><div class="who"><div class="av" style="background:${col}">${esc(initials(p.name))}</div><div><b>${esc(p.name)}</b>${fin?DONE_BADGE:`<span>${s.done} z ${s.target} úkolů splněno</span>`}</div></div></td>${goals}
+    return`<tr class="ov-row ${fin?"row-done":""}" data-act="goPerson" data-p="${esc(p.id)}" title="${sheetMode()?"Otevřít řádek v tabulce":"Otevřít v Zapisování"}"><td><div class="who"><div class="av" style="background:${col}">${esc(initials(p.name))}</div><div><b>${esc(p.name)}</b>${fin?DONE_BADGE:`<span>${s.done} z ${s.target} úkolů splněno</span>`}${q?`<span class="coin" title="${esc(P.name)}: výkon za celý kvartál">💰 ${fmt(q)} ${esc(P.unit)} za kvartál</span>`:""}</div></div></td>${goals}
       <td class="tot">${fin?"🏝️ ":""}${s.pct} %<small>${s.done} / ${s.target} úkolů</small></td></tr>`}).join("")||`<tr><td colspan="3" class="empty">Zatím nikdo</td></tr>`;
 
   const allDone=tT>0&&tD>=tT;
-  const P=state.pool,fmt=n=>Number(n).toLocaleString("cs-CZ");
-  const poolPct=P&&P.goal?Math.min(100,Math.floor(P.sum/P.goal*100)):0;
-  const poolHtml=P?`<div class="poolhead"><span>💰 ${esc(P.title)} <small>· ${P.sum>=P.goal&&P.goal?"naplněno, výprava platí!":"až se naplní, výprava platí"}</small></span><b${P.base?` title="V tabulce ${fmt(P.sheet)} ${esc(P.unit)} + ${fmt(P.base)} ${esc(P.unit)} z dřívějška"`:""}>${P.sum>=P.goal&&P.goal?"ROZPOČET NAPLNĚN – LETÍME! 🎉":`${fmt(P.sum)} / ${fmt(P.goal)} ${esc(P.unit)} · ${poolPct} %`}</b></div>
+  const poolPct=P&&P.goal?Math.min(100,Math.floor(P.sum/P.goal*100)):0,src=P?poolSource(P):null;
+  const poolHtml=P?`<div class="poolhead"><span>💰 ${esc(P.title)} <small>· ${P.sum>=P.goal&&P.goal?"naplněno, výprava platí!":"až se naplní, výprava platí"}</small></span><b title="${src.title}">${P.sum>=P.goal&&P.goal?"ROZPOČET NAPLNĚN – LETÍME! 🎉":`${fmt(P.sum)} / ${fmt(P.goal)} ${esc(P.unit)} · ${poolPct} %`}</b></div>
     <div class="journey gold"><div class="track" data-key="pool" data-target="${poolPct}"><i style="width:${ui.last.pool||0}%"></i><span class="plane sack" style="left:${ui.last.pool||0}%"><b>💰</b></span></div><span class="isle">🏝️</span></div>${poolMeta(P)}`:"";
   return`<section class="quest">
     <div class="qtop"><div><div class="kicker">Naše výzva</div><h1>Mise: Tropický ostrov 🌴</h1>
@@ -508,7 +513,13 @@ function viewDashboard(){
   <h2 class="h2">Posádka</h2>
   <div class="tbl" style="margin-bottom:28px"><table class="crew"><thead><tr><th>Člověk</th><th>Úkoly</th><th>Celkem</th></tr></thead><tbody>${body}</tbody></table></div>
   <h2 class="h2">Týmové cíle</h2>
-  <div class="cards">${P?`<div class="card gold"><div class="ic" style="background:#f5b82e">💰</div><div class="lbl">${esc(P.title)} (${esc(P.unit)})</div><div class="val">${fmt(P.sum)} <small>/ ${fmt(P.goal)}</small></div>${bar(poolPct)}<div class="pct">${poolPct} % rozpočtu${P.base?` · vč. ${fmt(P.base)} ${esc(P.unit)} z dřívějška`:""}</div></div>`:""}${cards}</div>`;
+  <div class="cards">${P?`<div class="card gold"><div class="ic" style="background:#f5b82e">💰</div><div class="lbl">${esc(P.title)} (${esc(P.unit)})</div><div class="val">${fmt(P.sum)} <small>/ ${fmt(P.goal)}</small></div>${bar(poolPct)}<div class="pct" title="${src.title}">${poolPct} % rozpočtu · ${src.note}</div></div>`:""}${cards}</div>`;
+}
+function poolSource(P){ // where the pot's number comes from: a short note for the card and the full story for the tooltip
+  const fmt=n=>Number(n).toLocaleString("cs-CZ"),u=esc(P.unit),col=esc(CFG.pool.task),extra=P.base?` + ${fmt(P.base)} ${u} z dřívějška`:"";
+  if(P.via==="since")return{note:`od porady +${fmt(P.since)} ${u}`,
+    title:`${fmt(P.sinceBase)} ${u} k poradě${P.sinceDate?" "+esc(P.sinceDate):""} + ${fmt(P.since)} ${u} od porady. Jakmile bude součet sloupce „${col}“ vyšší (teď ${fmt(P.own+P.base)} ${u}), počítá se rozpočet z něj.`};
+  return{note:P.base?`vč. ${fmt(P.base)} ${u} z dřívějška`:"součet výkonů za kvartál",title:`Součet sloupce „${col}“ za celý tým${extra}`};
 }
 function poolMeta(P){ // the quarter's last day, what is still missing and the pace it takes
   const end=P.until?new Date(P.until+"T23:59:59"):null;
