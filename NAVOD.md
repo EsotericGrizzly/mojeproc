@@ -38,7 +38,7 @@ Na webu stačí kliknout na **✏️ Zapsat splnění**, nebo na svoje jméno v 
 ## Bankovní jednotky (BJ): tři sloupce
 | Sloupec v tabulce | Co do něj patří | Na webu |
 |---|---|---|
-| **Výkon za kvartál** (jen „Stav“) | všechny moje BJ za celý kvartál | sčítá se do **rozpočtu výpravy** 💰; u jména zlatý řádek „💰 … BJ za kvartál“ |
+| **Výkon za kvartál** (jen „Stav“) | všechny moje BJ za celý kvartál | jen součet v **rozpočtu výpravy** 💰; po lidech se nezobrazuje |
 | **BJ** (Cíl/Stav) | vlastní challenge, kdo si ji dal | úkol „BJ challenge“ |
 | **BJ na dotáhnutí** (Cíl/Stav, v tabulce „od 13. 12.“) | BJ od porady 13. 12., cíl 375 na člověka | úkol „BJ na dotáhnutí“ |
 

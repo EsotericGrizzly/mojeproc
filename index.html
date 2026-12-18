@@ -159,7 +159,6 @@ pre.tpl{background:var(--panel2);border:1px solid var(--line2);border-radius:8px
 .poolmeta{font-size:12.5px;line-height:1.5;color:var(--muted);margin:-12px 0 20px}
 .poolmeta b{color:#ffd23f;font-weight:600}
 .plane.sack b{transform:none}
-.who .coin{display:block;font-size:12px;color:#ffd23f;margin-top:3px;font-weight:500;transform-origin:0 50%}
 .bar.free{background:none;border:1px dashed #3a433f;height:8px}
 .card.gold{border-color:rgba(255,210,63,.35)}
 .card.gold .bar>i{background:linear-gradient(90deg,#b8860b,#ffd23f)}
@@ -347,19 +346,20 @@ function applyGrid(head,data){
   if(!cols.length)throw new Error("format");
   if(state.loadedAt&&state.counts){ // what went up since the previous load (for the celebration effects)
     const kM=new Set(state.metrics.map(m=>m.id)),kP=new Set(state.people.map(p=>p.id)),ch=[]; // a task or person new to the sheet is not news
-    people.forEach(p=>kP.has(p.id)&&Object.values(mm).forEach(m=>{if(!kM.has(m.id))return;const k=p.id+"|"+m.id,d=(counts[k]||0)-(state.counts[k]||0);if(d>0)ch.push({pid:p.id,name:p.name,tid:m.id,task:m.name,delta:d})}));
+    people.forEach(p=>kP.has(p.id)&&Object.values(mm).forEach(m=>{if(!kM.has(m.id)||m.id===POOL)return;const k=p.id+"|"+m.id,d=(counts[k]||0)-(state.counts[k]||0);if(d>0)ch.push({pid:p.id,name:p.name,tid:m.id,task:m.name,delta:d})})); // the whole-quarter BJ are not news per person, they only fill the budget
     if(ch.length)state.changes=(state.changes||[]).concat(ch);
   }
-  state.pool=null;
+  const prev=state.pool;state.pool=null;
   if(POOL&&(mm[POOL]||(SINCE&&mm[SINCE]))){ // shared goal: everyone's BJ add up into one pot
-    const add=id=>{const by={};let s=0;if(id&&mm[id])people.forEach(p=>{const v=counts[p.id+"|"+id]||0;if(v)by[p.id]=v;s+=v});return{s,by}};
+    const add=id=>{let s=0;if(id&&mm[id])people.forEach(p=>{s+=counts[p.id+"|"+id]||0});return{s}};
     const own=add(POOL),since=add(SINCE),base=Number(CFG.pool.base)||0,sBase=Number(SC.base)||0;
     // the whole-quarter column, or (while that is not filled in yet) the total at the meeting + BJ since then; the higher one counts
     const A=base+own.s,B=SINCE?sBase+since.s:0;
     state.pool={id:POOL,sinceId:SINCE,title:CFG.pool.title||"Rozpočet výpravy",name:CFG.pool.label||(mm[POOL]||{}).name||CFG.pool.task,unit:CFG.pool.unit||CFG.pool.task,
-      goal:Number(CFG.pool.goal)||0,until:CFG.pool.until||"",base,own:own.s,by:own.by,sinceBase:sBase,since:since.s,sinceName:(mm[SINCE]||{}).name||SC.task||"",
+      goal:Number(CFG.pool.goal)||0,until:CFG.pool.until||"",base,own:own.s,sinceBase:sBase,since:since.s,sinceName:(mm[SINCE]||{}).name||SC.task||"",
       via:B>A?"since":"own",sum:Math.max(A,B),key:[POOL,base,SINCE,sBase].join("|")};
   }
+  if(prev&&state.pool&&prev.key===state.pool.key&&state.pool.sum>prev.sum)state.poolUp=(state.poolUp||0)+state.pool.sum-prev.sum; // for the effects
   state.metrics=Object.values(mm);state.people=people;state.counts=counts;state.entries=[];
   COLS.forEach(c=>state.ready[c]=true);state.loadedAt=Date.now();state.sheetError=null;
 }
@@ -455,8 +455,8 @@ function render(){
   if(trs.length)ui.flown=true;
   if(keepFocus==="q"){const q=document.getElementById("q");if(q){q.focus();try{q.setSelectionRange(caret,caret)}catch(e){}}}
   document.querySelectorAll("[data-lbl-for]").forEach(i=>{const v=drafts[i.dataset.lblFor];if(v)i.value=v;if(i.dataset.lblFor===lblFocus){i.focus();try{i.setSelectionRange(caret,caret)}catch(e){}}});
-  const detail={view:ui.view,changes:state.changes||[],teamPct:ui.teamPct,pool:state.pool,loadedAt:state.loadedAt};
-  state.changes=null;window.__ttLast=detail;
+  const detail={view:ui.view,changes:state.changes||[],poolUp:state.poolUp||0,teamPct:ui.teamPct,pool:state.pool,loadedAt:state.loadedAt};
+  state.changes=null;state.poolUp=0;window.__ttLast=detail;
   document.dispatchEvent(new CustomEvent("tt:render",{detail}));
 }
 
@@ -475,23 +475,22 @@ function viewDashboard(){
   ps.forEach(p=>{const s=personStats(p,ms,cm);tD+=s.done;tT+=s.target;fr+=s.frac;if(isDone(s))finished++});
   const teamPct=tT?Math.floor(fr/tT*100):0;ui.teamPct=teamPct;
   const week=state.entries.filter(e=>Date.now()-(e.at||0)<7*864e5).length;
-  const visMs=ms,rows=ps;
-  const P=state.pool,fmt=n=>Number(n).toLocaleString("cs-CZ");
+  const P=state.pool,fmt=n=>Number(n).toLocaleString("cs-CZ"),rows=ps;
+  const visMs=ms.filter(m=>!(P&&P.id===m.id)); // the whole-quarter BJ show only in the budget at the top, not per person
 
-  const cards=ms.filter(m=>!(P&&P.id===m.id)).map((m,i)=>{
+  const cards=visMs.map((m,i)=>{
     let d=0,t=0;ps.forEach(p=>{const tt=tgt(p,m);d+=cm[p.id+"|"+m.id]||0;t+=tt});
     const p=pct(d,t);
     return`<div class="card"><div class="ic" style="background:${PALETTE[i%PALETTE.length]}">${esc(((String(m.name).trim().split(/\s+/).pop())||"?")[0].toUpperCase())}</div>
       <div class="lbl">${esc(m.name)}</div><div class="val">${fmt(d)} <small>/ ${fmt(t)}</small></div>${bar(p)}<div class="pct">${p} % týmového cíle</div></div>`}).join("");
 
   const body=rows.map(p=>{
-    const s=personStats(p,ms,cm),col=colorFor(p.id,ps),q=P&&P.by[p.id];
-    // the whole-quarter BJ have no goal of their own: they show as a gold line under the name, not as a task
-    const goals=`<td><div class="minis">${visMs.filter(m=>tgt(p,m)||(cm[p.id+"|"+m.id]&&!(P&&P.id===m.id))).map(m=>{
+    const s=personStats(p,ms,cm),col=colorFor(p.id,ps);
+    const goals=`<td><div class="minis">${visMs.filter(m=>tgt(p,m)||cm[p.id+"|"+m.id]).map(m=>{
       const t=tgt(p,m),d=cm[p.id+"|"+m.id]||0;
       return`<div class="mini"><div class="gt"><b>${esc(m.name)}</b><span><b>${d}</b>${t?" / "+t:""}</span></div>${t?bar(pct(d,t)):`<div class="bar free" title="Bez cíle"></div>`}</div>`}).join("")||`<span class="na">Bez cílů</span>`}</div></td>`;
     const fin=isDone(s);
-    return`<tr class="ov-row ${fin?"row-done":""}" data-act="goPerson" data-p="${esc(p.id)}" title="${sheetMode()?"Otevřít řádek v tabulce":"Otevřít v Zapisování"}"><td><div class="who"><div class="av" style="background:${col}">${esc(initials(p.name))}</div><div><b>${esc(p.name)}</b>${fin?DONE_BADGE:`<span>${s.done} z ${s.target} úkolů splněno</span>`}${q?`<span class="coin" title="${esc(P.name)}: výkon za celý kvartál">💰 ${fmt(q)} ${esc(P.unit)} za kvartál</span>`:""}</div></div></td>${goals}
+    return`<tr class="ov-row ${fin?"row-done":""}" data-act="goPerson" data-p="${esc(p.id)}" title="${sheetMode()?"Otevřít řádek v tabulce":"Otevřít v Zapisování"}"><td><div class="who"><div class="av" style="background:${col}">${esc(initials(p.name))}</div><div><b>${esc(p.name)}</b>${fin?DONE_BADGE:`<span>${s.done} z ${s.target} úkolů splněno</span>`}</div></div></td>${goals}
       <td class="tot">${fin?"🏝️ ":""}${s.pct} %<small>${s.done} / ${s.target} úkolů</small></td></tr>`}).join("")||`<tr><td colspan="3" class="empty">Zatím nikdo</td></tr>`;
 
   const allDone=tT>0&&tD>=tT;
