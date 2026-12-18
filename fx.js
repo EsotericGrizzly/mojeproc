@@ -997,10 +997,15 @@ body.vacation,body.vacation *{cursor:${drinkCursor} 6 4,auto!important}
     }, 1800 + i * 1500));
   }
   function live(changes, d) {
+    const up = d.poolUp || 0;
+    if (up > 0 && d.pool && !(changes || []).some(c => c.tid === d.pool.sinceId)) { // the budget grew from the whole-quarter column, which is not shown per person
+      say(`💰 ${d.pool.title} +${fmt(up)} ${d.pool.unit}`, 1);
+      later(() => { sfx("coin"); if (!RM) coinsFromSack(10); }, 500);
+    }
     if (!changes || !changes.length) return;
     say("🔥 " + changes.slice(0, 3).map(c => `${c.name}: ${c.task} +${fmt(c.delta)}`).join(" · ") + (changes.length > 3 ? ` (+${changes.length - 3} další)` : ""), 1);
     changes.slice(0, 12).forEach((c, i) => later(() => {
-      const isPool = !!(d.pool && (c.tid === d.pool.id || c.tid === d.pool.sinceId)); // BJ that fill the travel budget
+      const isPool = !!(d.pool && c.tid === d.pool.sinceId); // BJ that fill the travel budget
       const row = document.querySelector(`tr[data-p="${CSS.escape(c.pid)}"]`);
       if (row) {
         restart(row, "fx-flash");
@@ -1010,9 +1015,8 @@ body.vacation,body.vacation *{cursor:${drinkCursor} 6 4,auto!important}
           floatText(r.left + 150, r.top + 18, `+${fmt(c.delta)} ${c.task}`, GOLD);
         }
         const mini = [...row.querySelectorAll(".mini")].find(m => (m.querySelector(".gt>b") || {}).textContent === c.task);
-        const num = mini && mini.querySelector(".gt span b"), coin = !mini && isPool && row.querySelector(".coin");
+        const num = mini && mini.querySelector(".gt span b");
         if (num && !RM) num.animate([{ transform: "scale(1)" }, { transform: "scale(1.7)", color: GOLD, offset: .3 }, { transform: "scale(1)" }], { duration: 1100, easing: "ease-out" });
-        if (coin && !RM) coin.animate([{ transform: "scale(1)" }, { transform: "scale(1.22)", textShadow: `0 0 12px ${GOLD}`, offset: .3 }, { transform: "scale(1)" }], { duration: 1200, easing: "ease-out" });
         const nums = mini && ((mini.querySelector(".gt span") || {}).textContent || "").match(/(\d+)\s*\/\s*(\d+)/);
         if (nums) { // this change just completed the task
           const done = +nums[1], goal = +nums[2];
