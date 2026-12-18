@@ -15,12 +15,13 @@ window.TRACKER_CONFIG = {
   //  task  – sloupec, kam každý píše svoje BJ za celý kvartál; sčítají se za všechny dohromady
   //  goal  – kolik BJ potřebujeme za celý kvartál
   //  until – poslední den kvartálu; na webu je vidět, kolik dní zbývá a jaké tempo je potřeba
-  //  since – druhý způsob, jak rozpočet spočítat: BJ k datu porady (base) + součet sloupce
-  //          „BJ od 13. 12.“. Platí vyšší z obou čísel, takže rozpočet neklesne,
+  //  since – druhý způsob, jak rozpočet spočítat: BJ na poradě 13. 12. (base) + součet sloupce
+  //          „BJ na dotáhnutí“. Platí vyšší z obou čísel, takže rozpočet neklesne,
   //          dokud lidé nemají „Výkon za kvartál“ vyplněný. Nový kvartál: since smazat.
+  // Název úkolu je první řádek záhlaví v tabulce; druhý řádek (např. „od 13. 12.“) je jen nápověda v tabulce.
   pool: {
     task: "Výkon za kvartál", title: "Rozpočet výpravy", label: "Bankovní jednotky", unit: "BJ",
     goal: 7000, until: "2026-12-31",
-    since: { task: "BJ od 13. 12.", base: 4015, date: "13. 12." }
+    since: { task: "BJ na dotáhnutí", base: 4015 }
   }
 };

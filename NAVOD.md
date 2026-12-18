@@ -12,7 +12,8 @@
 - Google ukládá úpravy v tabulce okamžitě, takže **změna se na webu objeví zhruba do 30 s**, výjimečně o něco později.
 
 ## Tabulka „Moje Proč – cíle“ (list „Cíle“)
-- **Řádek 4:** názvy úkolů (Pohovory, Info 1, Výkon za kvartál, BJ, BJ od 13. 12., …). Úkol má obvykle dva sloupce.
+- **Řádek 4:** názvy úkolů (Pohovory, Info 1, Výkon za kvartál, BJ, BJ na dotáhnutí, …). Úkol má obvykle dva sloupce.
+  Web bere jen první řádek názvu. Druhý řádek (nový řádek v buňce: Ctrl+Enter, na Macu ⌘+Enter) je nápověda jen pro tabulku, např. „od 13. 12.“ u BJ na dotáhnutí.
 - **Řádek 5:** „Cíl“ a „Stav“. Úkol jen se sloupcem „Stav“ (Výkon za kvartál) nemá cíl.
 - **Od řádku 6:** jeden řádek = jeden člověk. Do šedých sloupců **Cíl** se píše cíl (prázdné = úkol nemá), do žlutých sloupců **Stav** každý zapisuje, kolik už splnil.
 - Šedé sloupce „Cíl“ a záhlaví jsou zamčené, upravovat je může jen Michael. Žluté sloupce „Stav“ může upravovat každý editor.
@@ -39,15 +40,15 @@ Na webu stačí kliknout na **✏️ Zapsat splnění**, nebo na svoje jméno v 
 |---|---|---|
 | **Výkon za kvartál** (jen „Stav“) | všechny moje BJ za celý kvartál | sčítá se do **rozpočtu výpravy** 💰; u jména zlatý řádek „💰 … BJ za kvartál“ |
 | **BJ** (Cíl/Stav) | vlastní challenge, kdo si ji dal | úkol „BJ challenge“ |
-| **BJ od 13. 12.** (Cíl/Stav) | BJ od porady 13. 12., cíl 375 na člověka | úkol „BJ od 13. 12.“ |
+| **BJ na dotáhnutí** (Cíl/Stav, v tabulce „od 13. 12.“) | BJ od porady 13. 12., cíl 375 na člověka | úkol „BJ na dotáhnutí“ |
 
-Nový obchod za BJ se tedy připíše do „Výkonu za kvartál“ i do „BJ od 13. 12.“ (a kdo má challenge, i do „BJ“).
+Nový obchod za BJ se tedy připíše do „Výkonu za kvartál“ i do „BJ na dotáhnutí“ (a kdo má challenge, i do „BJ“).
 
 ## Rozpočet výpravy
 - Cíl je **7 000 BJ za celý kvartál** (do 31. 12.). Na webu je to **měšec zlata 💰** pod letadlem, který se posouvá k ostrovu. Pod ním je vidět, kolik dní kvartálu zbývá, kolik BJ chybí a jaké tempo je potřeba. Při 7 000 BJ je rozpočet naplněný a výprava platí.
 - Rozpočet se počítá dvěma způsoby a **platí vyšší číslo**:
   1. součet sloupce **Výkon za kvartál** za všechny,
-  2. **4 015 BJ** (stav na poradě 13. 12.) + součet sloupce **BJ od 13. 12.**
+  2. **4 015 BJ** (stav na poradě 13. 12.) + součet sloupce **BJ na dotáhnutí**
 - Dokud lidé nemají „Výkon za kvartál“ vyplněný, počítá se tedy podle porady a rozpočet neklesne. Na kartě „Rozpočet výpravy“ je napsané, podle čeho se zrovna počítá; po najetí myší je vidět celý výpočet.
-- Nastavení je v `config.js` (`pool`): `goal` = cíl, `until` = konec kvartálu, `task` = sloupec s výkonem za kvartál, `since` = sloupec od porady a stav na poradě (`base`).
+- Nastavení je v `config.js` (`pool`): `goal` = cíl, `until` = konec kvartálu, `task` = sloupec s výkonem za kvartál, `since` = sloupec BJ na dotáhnutí a stav na poradě (`base`).
 - **Nový kvartál:** v `config.js` nový `goal` a `until`, `since` smazat (nebo dát nové datum porady), v tabulce vymazat staré BJ.
