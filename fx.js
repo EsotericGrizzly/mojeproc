@@ -1000,7 +1000,7 @@ body.vacation,body.vacation *{cursor:${drinkCursor} 6 4,auto!important}
     if (!changes || !changes.length) return;
     say("🔥 " + changes.slice(0, 3).map(c => `${c.name}: ${c.task} +${fmt(c.delta)}`).join(" · ") + (changes.length > 3 ? ` (+${changes.length - 3} další)` : ""), 1);
     changes.slice(0, 12).forEach((c, i) => later(() => {
-      const isPool = !!(d.pool && c.tid === d.pool.id);
+      const isPool = !!(d.pool && (c.tid === d.pool.id || c.tid === d.pool.sinceId)); // BJ that fill the travel budget
       const row = document.querySelector(`tr[data-p="${CSS.escape(c.pid)}"]`);
       if (row) {
         restart(row, "fx-flash");
@@ -1010,8 +1010,9 @@ body.vacation,body.vacation *{cursor:${drinkCursor} 6 4,auto!important}
           floatText(r.left + 150, r.top + 18, `+${fmt(c.delta)} ${c.task}`, GOLD);
         }
         const mini = [...row.querySelectorAll(".mini")].find(m => (m.querySelector(".gt>b") || {}).textContent === c.task);
-        const num = mini && mini.querySelector(".gt span b");
+        const num = mini && mini.querySelector(".gt span b"), coin = !mini && isPool && row.querySelector(".coin");
         if (num && !RM) num.animate([{ transform: "scale(1)" }, { transform: "scale(1.7)", color: GOLD, offset: .3 }, { transform: "scale(1)" }], { duration: 1100, easing: "ease-out" });
+        if (coin && !RM) coin.animate([{ transform: "scale(1)" }, { transform: "scale(1.22)", textShadow: `0 0 12px ${GOLD}`, offset: .3 }, { transform: "scale(1)" }], { duration: 1200, easing: "ease-out" });
         const nums = mini && ((mini.querySelector(".gt span") || {}).textContent || "").match(/(\d+)\s*\/\s*(\d+)/);
         if (nums) { // this change just completed the task
           const done = +nums[1], goal = +nums[2];
@@ -1026,14 +1027,13 @@ body.vacation,body.vacation *{cursor:${drinkCursor} 6 4,auto!important}
       if (isPool && !RM) coinsFromSack(10);
     }, 500 + i * 400));
   }
-  // BJ written into the sheet; the fixed amount "from earlier" in config.js is not news
-  function poolEntered(d) { return d.pool ? (d.pool.sheet ?? d.pool.sum) : 0; }
+  // the budget is compared only while it is counted the same way (same columns and fixed amounts in config.js)
   function sinceLastVisit(d) {
     const seen = LS.get("seen", null);
     if (!seen || Date.now() - seen.t < 20 * 60e3) return;
-    const bits = [], pool = poolEntered(d);
+    const bits = [];
     if ((d.teamPct || 0) > seen.team) bits.push(`cesta +${d.teamPct - seen.team} %`);
-    if (d.pool && pool > (seen.pool || 0)) bits.push(`rozpočet +${fmt(pool - (seen.pool || 0))} ${d.pool.unit}`);
+    if (d.pool && seen.pk === d.pool.key && d.pool.sum > (seen.pool || 0)) bits.push(`rozpočet +${fmt(d.pool.sum - (seen.pool || 0))} ${d.pool.unit}`);
     if (bits.length) later(() => say("📈 Od tvé minulé návštěvy: " + bits.join(", "), 1), 2800);
   }
 
@@ -1061,7 +1061,7 @@ body.vacation,body.vacation *{cursor:${drinkCursor} 6 4,auto!important}
     }
     if (owlHour() && !document.hidden && !eggsFound().includes("owl")) later(() => egg("owl"), 2500);
     nameDayCheck();
-    LS.set("seen", { t: Date.now(), team: d.teamPct || 0, pool: poolEntered(d) });
+    LS.set("seen", { t: Date.now(), team: d.teamPct || 0, pool: d.pool ? d.pool.sum : 0, pk: d.pool ? d.pool.key : null });
     milestones(d);
     live(d.changes, d);
     won = (d.teamPct || 0) >= 100;
